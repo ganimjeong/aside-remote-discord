@@ -3,6 +3,7 @@ export { Bridge } from './bridge.js';
 export { Agent } from './agent.js';
 export { Channel } from './channels/base.js';
 export { TelegramChannel } from './channels/telegram.js';
+export { DiscordChannel } from './channels/discord.js';
 export { createChannel, getChannelClass, listChannelTypes, registerChannel, loadExternalChannels } from './channels/index.js';
 // Exported for channel authors: a channel implementation shipped as its own
 // package needs the base class and the bridge's logger.
