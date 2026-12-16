@@ -1,7 +1,7 @@
 {
-  "name": "aside-remote",
-  "version": "0.1.0",
-  "description": "Remote-control your Aside browser agent from chat apps (Telegram for now). Open source, zero runtime dependencies.",
+  "name": "aside-remote-discord",
+  "version": "0.2.0",
+  "description": "Remote-control your Aside browser agent from Telegram and Discord. Open source, zero runtime dependencies.",
   "type": "module",
   "bin": {
     "aside-remote": "bin/aside-remote.js"
@@ -21,6 +21,7 @@
     "aside",
     "browser-agent",
     "telegram",
+    "discord",
     "remote-control",
     "chatops",
     "automation"
@@ -31,5 +32,9 @@
     "src",
     "README.md",
     "LICENSE"
-  ]
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ganimjeong/aside-remote-discord.git"
+  }
 }

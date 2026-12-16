@@ -1,6 +1,8 @@
-# Aside Remote Control
+# Aside Remote Control (+ Discord)
 
-Remote-control your [Aside](https://aside.com) browser agent from chat apps. Send a message, the agent runs it as a full task in your local browser, and replies in the chat. **Telegram** is built in; other platforms plug in as channel modules.
+Remote-control your [Aside](https://aside.com) browser agent from chat apps. Send a message, the agent runs it as a full task in your local browser, and replies in the chat. **Telegram** and **Discord** are built in; other platforms plug in as channel modules.
+
+> This is a fork of [atmirrr/aside-remote-control](https://github.com/atmirrr/aside-remote-control) that adds a Discord channel (`src/channels/discord.js`). Everything else works exactly like upstream. Jump to [Discord](#discord).
 
 <p align="center">
   <img src="docs/task-card.gif" alt="A task card in a Telegram chat planning a weekend trip: live steps, two helper agents (flights and hotels), a follow-up sent into the running task, Stop with undo, and the answer as its own message">
@@ -21,7 +23,13 @@ Remote-control your [Aside](https://aside.com) browser agent from chat apps. Sen
 Telegram  ──getUpdates──▶  aside-remote bridge  ──spawn──▶  aside CLI  ──▶  your browser
    ▲                              │
    └────────── sendMessage ◀──────┘  (agent output, screenshots)
+
+Discord   ──Gateway (WSS)──▶  aside-remote bridge  ──spawn──▶  aside CLI  ──▶  your browser
+   ▲                              │
+   └────────── REST messages ◀────┘
 ```
+
+Nothing polls an AI model while the chat is quiet: the bridge waits on Telegram's long poll or Discord's WebSocket, and the agent (and the model behind it) only runs when a message actually arrives.
 
 The first message in a chat starts an Aside session, and every later message resumes it (`aside session resume <id> <message>`), so Aside itself carries the conversation. Each chat, and each forum topic, runs one task at a time, in order.
 
@@ -41,14 +49,60 @@ You need:
 Then:
 
 ```bash
-git clone https://github.com/atmirrr/aside-remote-control.git
-cd aside-remote-control
+git clone https://github.com/ganimjeong/aside-remote-discord.git
+cd aside-remote-discord
 npm link                             # or: npm install -g .
-aside-remote channels add telegram   # paste the token; your chat id is detected
+aside-remote channels add telegram   # or: aside-remote channels add discord
 aside-remote start                   # long-running; Ctrl-C to stop
 ```
 
 (Or skip the install and run `node bin/aside-remote.js <command>`.) Now message your bot, e.g. `open my Gmail and tell me the latest unread subject`, and the agent does it and replies. Send `/help` in the chat for commands.
+
+## Discord
+
+The Discord channel is a regular bot account. It connects out to the Discord Gateway over a WebSocket, so like Telegram it needs no webhook, no public URL and no server. It works in DMs with the bot and in server channels (including threads).
+
+Needs **Node 22+** (for the built-in WebSocket client). Everything else is the same as the setup above.
+
+1. Go to the [Discord Developer Portal](https://discord.com/developers/applications) and click **New Application**.
+2. In **Bot**, click **Reset Token** and copy the token.
+3. In **Bot -> Privileged Gateway Intents**, turn on **Message Content Intent**. Without it, server messages arrive empty and the bridge stops with an explanation.
+4. Run the wizard and paste the token:
+   ```bash
+   aside-remote channels add discord
+   ```
+   It verifies the token, prints an invite link for your server, and waits for you to send the bot a message (a DM, or a message in the server channel you want to use). That channel and your user id become the only ones allowed to drive the agent.
+5. `aside-remote start`, then write to the bot: `open my Gmail and tell me the latest unread subject`.
+
+| Topic | Discord behaviour |
+| --- | --- |
+| Commands | `/stop`, `/new`, `/btw ...` work as plain text. Discord's client grabs a leading `/` for its own slash-command picker, so `!stop`, `!new`, `!btw ...` work too. |
+| Who can drive it | `allowedChatIds` are Discord channel ids (a DM is a channel too). `allowedUserIds` limits which people in a shared server channel are obeyed. |
+| Mentions | Set `"requireMention": true` to react in server channels only when the bot is @mentioned. DMs never need a mention. The mention itself is removed before the text reaches the agent. |
+| Other bots | Messages from bots are ignored unless the channel has `"allowBots": true` (handy for letting another assistant hand work to Aside). |
+| Replies | Live streaming by editing one message, Markdown rendered by Discord, long answers split at Discord's 2000-character limit, `@everyone` and other pings never fire. |
+| Buttons | Stop / Send now / Voice toggles are Discord buttons. |
+| Files | Photos, documents, audio and voice messages you send are downloaded only after authorization and handed to the agent. Screenshots come back as one gallery message (up to 10 images). |
+
+A Discord channel entry in `~/.aside-remote/config.json` looks like:
+
+```json
+{
+  "id": "discord-mybot",
+  "type": "discord",
+  "label": "mybot",
+  "token": "YOUR_BOT_TOKEN",
+  "botUserId": "123456789012345678",
+  "allowedChatIds": ["123456789012345678"],
+  "allowedUserIds": ["123456789012345678"],
+  "requireMention": false
+}
+```
+
+Troubleshooting:
+- **"Disallowed intents (4014)"**: Message Content Intent is off (step 3).
+- **"Authentication failed (4004)"**: the token is wrong or was reset. Run the wizard again.
+- **The bot is online but never answers in a server**: check the channel id is in `allowedChatIds` (use Developer Mode -> right-click the channel -> Copy Channel ID), and that the bot can view and send messages there.
 
 ## Permissions
 
@@ -194,7 +248,7 @@ If a module fails to load, the bridge logs why and starts the other channels. Fo
 
 - In-chat approve/deny buttons instead of `autoApprove` accepting everything.
 - Per-chat and global caps on spawned agent processes.
-- More channels: Slack, Discord, iMessage, WhatsApp.
+- More channels: Slack, iMessage, WhatsApp.
 - Send generated documents back as files (only images today).
 - Per-message model, speed and effort (`/model`, `/fast`, `/effort`).
 
