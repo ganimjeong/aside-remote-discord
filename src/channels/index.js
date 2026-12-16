@@ -5,11 +5,13 @@ import path from 'node:path';
 import os from 'node:os';
 import { pathToFileURL } from 'node:url';
 import { TelegramChannel } from './telegram.js';
+import { DiscordChannel } from './discord.js';
 import { HOME } from '../config.js';
 import { log } from '../util.js';
 
 const REGISTRY = new Map([
   [TelegramChannel.type, TelegramChannel],
+  [DiscordChannel.type, DiscordChannel],
 ]);
 
 // Register a Channel subclass under its static `type`. Exported so a channel
